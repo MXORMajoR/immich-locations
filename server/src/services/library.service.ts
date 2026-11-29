@@ -368,9 +368,11 @@ export class LibraryService extends BaseService {
       ],
     });
 
+    const albumId = library.isLocation ? await this.ensureLocationAlbum(library) : library.albumId;
+
     this.resourceRepository.send({ userIds: await this.userRepository.getAdminIds(), changed: [Resource.libraries()] });
     await this.eventRepository.emit('LibraryCreate');
-    return mapLibrary(library);
+    return mapLibrary({ ...library, albumId });
   }
 
   @OnJob({ name: JobName.LibrarySyncFiles, queue: QueueName.Library })
@@ -417,23 +419,28 @@ export class LibraryService extends BaseService {
     return JobStatus.Success;
   }
 
-  private async addToLocationAlbum(
-    library: { id: string; ownerId: string; name: string; albumId: string | null },
-    assetIds: string[],
-  ) {
+  private async ensureLocationAlbum(library: { id: string; ownerId: string; name: string; albumId: string | null }) {
     if (library.albumId) {
-      await this.albumRepository.addAssetIds(library.albumId, assetIds);
-      return;
+      return library.albumId;
     }
 
     const album = await this.albumRepository.create(
-      { albumName: library.name, albumThumbnailAssetId: assetIds[0] ?? null },
-      assetIds,
+      { albumName: library.name },
+      [],
       [{ userId: library.ownerId, role: AlbumUserRole.Owner }],
       library.ownerId,
     );
     await this.libraryRepository.update(library.id, { albumId: album.id });
     this.resourceRepository.send({ userIds: [library.ownerId], changed: [Resource.albums()] });
+    return album.id;
+  }
+
+  private async addToLocationAlbum(
+    library: { id: string; ownerId: string; name: string; albumId: string | null },
+    assetIds: string[],
+  ) {
+    const albumId = await this.ensureLocationAlbum(library);
+    await this.albumRepository.addAssetIds(albumId, assetIds);
   }
 
   private async applyLocationSettings(library: {
@@ -443,12 +450,13 @@ export class LibraryService extends BaseService {
     albumId: string | null;
     isLocation: boolean;
   }) {
+    const albumId = library.isLocation ? await this.ensureLocationAlbum(library) : library.albumId;
     const assetIds = await this.libraryRepository.getAssetIds(library.id);
     const visibility = library.isLocation ? AssetVisibility.Archive : AssetVisibility.Timeline;
     for (const batch of chunk(assetIds, 10_000)) {
       await this.assetRepository.updateAll(batch, { visibility });
-      if (library.isLocation) {
-        await this.addToLocationAlbum(library, batch);
+      if (library.isLocation && albumId) {
+        await this.albumRepository.addAssetIds(albumId, batch);
       }
     }
   }
