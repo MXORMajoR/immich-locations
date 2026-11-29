@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Immige</Name>
+  <Repository>ghcr.io/mxormajor/immige:latest</Repository>
+  <Registry>https://github.com/MXORMajoR/immich-locations/pkgs/container/immige</Registry>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/MXORMajoR/immich-locations/issues</Support>
+  <Project>https://github.com/MXORMajoR/immich-locations</Project>
+  <Overview>Immige is a fork of Immich with Locations: point it at a folder (for example a phone backup's Screenshots) and it becomes its own album, kept out of the main timeline. This is a single all-in-one container with the server, database and Redis built in. Smart search and face recognition are not included yet.</Overview>
+  <Category>MediaApp:Photos MediaServer:Photos</Category>
+  <WebUI>http://[IP]:[PORT:2283]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/immich-app/immich/main/design/immich-logo.png</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Web UI port" Target="2283" Default="2284" Mode="tcp" Description="Port for the web interface" Type="Port" Display="always" Required="true" Mask="false">2284</Config>
+  <Config Name="Photos and uploads" Target="/data" Default="/mnt/user/appdata/immige/data" Mode="rw" Description="Where uploaded photos are stored" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/immige/data</Config>
+  <Config Name="Database and settings" Target="/config" Default="/mnt/user/appdata/immige/config" Mode="rw" Description="Database files. Keep on SSD/cache." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/immige/config</Config>
+  <Config Name="Timezone" Target="TZ" Default="" Mode="" Description="Optional, for example Europe/London" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+</Container>
