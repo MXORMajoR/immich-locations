@@ -2,6 +2,7 @@ import { asMutation, queryClient } from '#lib/queries/client.ts';
 import { QueryKeys } from '#lib/queries/query-keys.ts';
 import { removeById, replaceById } from '#lib/utils/array-utils.ts';
 import {
+  browseFolders,
   createLibrary,
   deleteLibrary,
   getAllLibraries,
@@ -25,6 +26,12 @@ export const getAllLibrariesQuery = () =>
   queryOptions({
     queryKey: QueryKeys.libraries(),
     queryFn: ({ signal }) => getAllLibraries({ signal }),
+  });
+
+export const browseFoldersQuery = (path?: string) =>
+  queryOptions({
+    queryKey: [...QueryKeys.libraries(), 'browse', path ?? null],
+    queryFn: ({ signal }) => browseFolders({ path }, { signal }),
   });
 
 export const getLocationsQuery = () =>

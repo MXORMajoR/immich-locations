@@ -21,5 +21,6 @@
   <Config Name="Web UI port" Target="2283" Default="2284" Mode="tcp" Description="Port for the web interface" Type="Port" Display="always" Required="true" Mask="false">2284</Config>
   <Config Name="Photos and uploads" Target="/data" Default="/mnt/user/appdata/immige/data" Mode="rw" Description="Where uploaded photos are stored" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/immige/data</Config>
   <Config Name="Database and settings" Target="/config" Default="/mnt/user/appdata/immige/config" Mode="rw" Description="Database files. Keep on SSD/cache." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/immige/config</Config>
+  <Config Name="Photo folders to browse (read-only)" Target="/mnt/locations" Default="/mnt/user/data" Mode="ro" Description="Folder whose sub folders you can pick as locations inside Immige" Type="Path" Display="always" Required="false" Mask="false">/mnt/user/data</Config>
   <Config Name="Timezone" Target="TZ" Default="" Mode="" Description="Optional, for example Europe/London" Type="Variable" Display="advanced" Required="false" Mask="false"/>
 </Container>

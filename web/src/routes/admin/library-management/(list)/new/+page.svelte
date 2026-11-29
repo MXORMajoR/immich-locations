@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FolderPicker from '#lib/components/shared-components/FolderPicker.svelte';
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { createPreloadedQuery, executeMutation } from '#lib/queries/client.ts';
   import { createLibraryMutation } from '#lib/queries/library.query.ts';
@@ -57,7 +58,7 @@
     <Input bind:value={name} />
   </Field>
   <Field label={$t('import_path')}>
-    <Input bind:value={importPath} placeholder="/mnt/locations/screenshots" />
+    <FolderPicker bind:value={importPath} placeholder="/mnt/locations/screenshots" />
   </Field>
   <Field label={$t('show_as_location')} description={$t('show_as_location_description')}>
     <Switch bind:checked={isLocation} />

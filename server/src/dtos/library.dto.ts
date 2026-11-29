@@ -77,6 +77,18 @@ export class LibraryResponseDto extends createZodDto({
   refreshedAt: isoDatetimeToDate.nullable().describe('Last refresh date'),
 }) {}
 
+export class BrowseFoldersDto extends createZodDto({
+  path: z.string().optional().describe('Folder to list, inside the browse root. Defaults to the browse root'),
+}) {}
+
+export class BrowseFoldersResponseDto extends createZodDto({
+  root: z.string().describe('Top folder that can be browsed'),
+  rootExists: z.boolean().describe('Whether the browse root exists inside the container'),
+  path: z.string().describe('Folder that was listed'),
+  parent: z.string().nullable().describe('Parent folder, or null at the browse root'),
+  directories: z.array(z.object({ name: z.string(), path: z.string() })).describe('Sub folders'),
+}) {}
+
 export class LocationResponseDto extends createZodDto({
   id: z.uuidv4().describe('Library ID'),
   name: z.string().describe('Location name'),

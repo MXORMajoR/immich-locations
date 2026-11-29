@@ -1,8 +1,10 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { Endpoint, HistoryBuilder } from 'src/decorators.js';
 import type { AuthDto } from 'src/dtos/auth.dto.js';
 import {
+  BrowseFoldersDto,
+  BrowseFoldersResponseDto,
   CreateLibraryDto,
   LibraryResponseDto,
   LibraryStatsResponseDto,
@@ -30,6 +32,17 @@ export class LibraryController {
   })
   getAllLibraries(): Promise<LibraryResponseDto[]> {
     return this.service.getAll();
+  }
+
+  @Get('browse')
+  @Authenticated({ permission: Permission.LibraryRead, admin: true })
+  @Endpoint({
+    summary: 'Browse folders',
+    description: 'List the sub folders of a folder inside the browsable location, for choosing an import path.',
+    history: new HistoryBuilder().added('v3').beta('v3'),
+  })
+  browseFolders(@Query() dto: BrowseFoldersDto): Promise<BrowseFoldersResponseDto> {
+    return this.service.browseFolders(dto);
   }
 
   @Get('locations')

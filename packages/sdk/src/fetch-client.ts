@@ -1923,6 +1923,21 @@ export type UpdateLibraryDto = {
     /** Library name */
     name?: string;
 };
+export type BrowseFoldersResponseDto = {
+    /** Sub folders */
+    directories: {
+        name: string;
+        path: string;
+    }[];
+    /** Parent folder, or null at the browse root */
+    parent: string | null;
+    /** Folder that was listed */
+    path: string;
+    /** Top folder that can be browsed */
+    root: string;
+    /** Whether the browse root exists inside the container */
+    rootExists: boolean;
+};
 export type LocationResponseDto = {
     /** Album ID */
     albumId: string;
@@ -5815,6 +5830,21 @@ export function getAllLibraries(opts?: Oazapfts.RequestOpts) {
         status: 200;
         data: LibraryResponseDto[];
     }>("/libraries", {
+        ...opts
+    }));
+}
+/**
+ * Browse folders
+ */
+export function browseFolders({ path }: {
+    path?: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: BrowseFoldersResponseDto;
+    }>(`/libraries/browse${QS.query(QS.explode({
+        path
+    }))}`, {
         ...opts
     }));
 }

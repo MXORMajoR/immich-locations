@@ -27,7 +27,7 @@ The image `ghcr.io/mxormajor/immige` contains the server, the database and Redis
    | Port | container `2283` to host `2284` |
    | Path | container `/data` to host `/mnt/user/appdata/immige/data` |
    | Path | container `/config` to host `/mnt/user/appdata/immige/config` (the database; keep it on SSD/cache) |
-   | Path (optional, read-only) | a photo folder you want to import, for example container `/mnt/locations/screenshots` to host `/mnt/user/phone-backup/Screenshots`, access mode **Read Only** |
+   | Path (read-only) | container `/mnt/locations` to host `/mnt/user/data` (or whichever share holds your photos), access mode **Read Only**. Immige lists the sub folders of this path so you can pick them in the web UI. |
 
 3. Click **Apply**. The first start takes a minute or two while it creates the database.
 4. Open `http://<unraid-ip>:2284`, create the admin account, and continue at section 4 below to set up a location.
@@ -150,7 +150,7 @@ Start the database and Redis first, then machine learning, then the server.
 
 1. Sign in as the admin and open **Administration**, **External Libraries**.
 2. **Create library**, choose your user as the owner.
-3. Open the library, **Add folder** and enter the path *as the container sees it*, for example `/mnt/locations/screenshots`.
+3. Open the library and click **Add folder**. A folder list appears under the path box: it starts at `/mnt/locations` (your mapped share), and you click folders to go down and **Up one level** to go back. The clicked folder is filled in as the path, so you can also type a path instead. When creating a new library you can pick the folder right in the **Create library** dialog.
 4. Open the library menu, **Edit**, then:
    - Turn on **Show as a separate location**.
    - Optionally set a **Group** (for example `Phone Backup`) so related locations sit together in the sidebar tree.

@@ -1,8 +1,9 @@
 <script lang="ts">
+  import FolderPicker from '#lib/components/shared-components/FolderPicker.svelte';
   import { executeMutation } from '#lib/queries/client.ts';
   import { updateLibraryMutation } from '#lib/queries/library.query.ts';
   import type { LibraryResponseDto } from '@immich/sdk';
-  import { Field, FormModal, HelperText, Input, Text } from '@immich/ui';
+  import { Field, FormModal, HelperText, Text } from '@immich/ui';
   import { mdiFolderSync } from '@mdi/js';
   import { t } from 'svelte-i18n';
 
@@ -34,7 +35,7 @@
 >
   <Text size="small" class="mb-4">{$t('admin.library_folder_description')}</Text>
   <Field label={$t('path')}>
-    <Input bind:value />
+    <FolderPicker bind:value />
     {#if exists}
       <HelperText color="danger">{$t('errors.library_folder_already_exists')}</HelperText>
     {/if}

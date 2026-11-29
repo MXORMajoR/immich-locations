@@ -1,8 +1,9 @@
 <script lang="ts">
+  import FolderPicker from '#lib/components/shared-components/FolderPicker.svelte';
   import { executeMutation } from '#lib/queries/client.ts';
   import { updateLibraryMutation } from '#lib/queries/library.query.ts';
   import type { LibraryResponseDto } from '@immich/sdk';
-  import { Field, FormModal, Input, Text } from '@immich/ui';
+  import { Field, FormModal, Text } from '@immich/ui';
   import { mdiFolderSync } from '@mdi/js';
   import { t } from 'svelte-i18n';
 
@@ -29,6 +30,6 @@
 <FormModal title={$t('library_edit_folder')} icon={mdiFolderSync} {onClose} {onSubmit} size="small" {disabled}>
   <Text size="small" class="mb-4">{$t('admin.library_folder_description')}</Text>
   <Field label={$t('path')}>
-    <Input bind:value={newValue} />
+    <FolderPicker bind:value={newValue} />
   </Field>
 </FormModal>

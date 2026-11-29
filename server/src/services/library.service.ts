@@ -8,6 +8,8 @@ import { StorageCore } from 'src/cores/storage.core.js';
 import { OnEvent, OnJob } from 'src/decorators.js';
 import type { AuthDto } from 'src/dtos/auth.dto.js';
 import {
+  BrowseFoldersDto,
+  BrowseFoldersResponseDto,
   CreateLibraryDto,
   LibraryResponseDto,
   LibraryStatsResponseDto,
@@ -320,6 +322,58 @@ export class LibraryService extends BaseService {
   async getAll(): Promise<LibraryResponseDto[]> {
     const libraries = await this.libraryRepository.getAll(false);
     return libraries.map((library) => mapLibrary(library));
+  }
+
+  async browseFolders({ path: requested }: BrowseFoldersDto): Promise<BrowseFoldersResponseDto> {
+    const root = path.resolve(this.configRepository.getEnv().storage.browseRoot ?? '/mnt/locations');
+    const response: BrowseFoldersResponseDto = { root, rootExists: false, path: root, parent: null, directories: [] };
+
+    let realRoot: string;
+    try {
+      realRoot = await this.storageRepository.realpath(root);
+    } catch {
+      return response;
+    }
+
+    const target = path.resolve(requested || root);
+    const isInside = (candidate: string) => candidate === realRoot || candidate.startsWith(realRoot + path.sep);
+
+    let realTarget: string;
+    try {
+      realTarget = await this.storageRepository.realpath(target);
+    } catch {
+      throw new BadRequestException('Folder does not exist');
+    }
+    if (!isInside(realTarget)) {
+      throw new BadRequestException('Folder is outside the browsable location');
+    }
+
+    const entries = await this.storageRepository.readdirWithTypes(realTarget);
+    const directories: { name: string; path: string }[] = [];
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) {
+        continue;
+      }
+      const entryPath = path.join(target, entry.name);
+      try {
+        const real = await this.storageRepository.realpath(path.join(realTarget, entry.name));
+        const stat = await this.storageRepository.stat(real);
+        if (stat.isDirectory() && isInside(real)) {
+          directories.push({ name: entry.name, path: entryPath });
+        }
+      } catch {
+        continue;
+      }
+    }
+    directories.sort((a, b) => a.name.localeCompare(b.name));
+
+    return {
+      root,
+      rootExists: true,
+      path: target,
+      parent: realTarget === realRoot ? null : path.dirname(target),
+      directories: directories.slice(0, 1000),
+    };
   }
 
   async getLocations(auth: AuthDto): Promise<LocationResponseDto[]> {
