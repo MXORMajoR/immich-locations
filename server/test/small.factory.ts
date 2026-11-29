@@ -159,6 +159,9 @@ const libraryFactory = (library: Partial<Library> = {}) => ({
   ownerId: newUuid(),
   importPaths: [],
   exclusionPatterns: [],
+  isLocation: false,
+  locationGroup: null,
+  albumId: null,
   ...library,
 });
 

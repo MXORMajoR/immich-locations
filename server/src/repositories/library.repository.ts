@@ -41,6 +41,11 @@ export class LibraryRepository {
       .execute();
   }
 
+  async getAssetIds(id: string) {
+    const rows = await this.db.selectFrom('asset').select('asset.id').where('asset.libraryId', '=', id).execute();
+    return rows.map(({ id }) => id);
+  }
+
   create(library: Insertable<LibraryTable>) {
     return this.db.insertInto('library').values(library).returningAll().executeTakeFirstOrThrow();
   }

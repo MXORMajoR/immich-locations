@@ -97,6 +97,7 @@ export const QueryKeys = {
 
   // libraries
   libraries: () => ['libraries'],
+  locations: () => [...QueryKeys.libraries(), 'locations'],
   libraryStatistics: ({ id }: IdParams) => [...QueryKeys.libraries(), id, 'statistics'],
 
   // map

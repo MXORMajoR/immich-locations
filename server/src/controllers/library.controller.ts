@@ -1,16 +1,18 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { Endpoint, HistoryBuilder } from 'src/decorators.js';
+import { AuthDto } from 'src/dtos/auth.dto.js';
 import {
   CreateLibraryDto,
   LibraryResponseDto,
   LibraryStatsResponseDto,
+  LocationResponseDto,
   UpdateLibraryDto,
   ValidateLibraryDto,
   ValidateLibraryResponseDto,
 } from 'src/dtos/library.dto.js';
 import { ApiTag, Permission } from 'src/enum.js';
-import { Authenticated } from 'src/middleware/auth.guard.js';
+import { Auth, Authenticated } from 'src/middleware/auth.guard.js';
 import { LibraryService } from 'src/services/library.service.js';
 import { UUIDParamDto } from 'src/validation.js';
 
@@ -28,6 +30,17 @@ export class LibraryController {
   })
   getAllLibraries(): Promise<LibraryResponseDto[]> {
     return this.service.getAll();
+  }
+
+  @Get('locations')
+  @Authenticated({ permission: Permission.LibraryRead })
+  @Endpoint({
+    summary: 'Retrieve locations',
+    description: 'Retrieve the external libraries shown as separate locations in the sidebar.',
+    history: new HistoryBuilder().added('v3').beta('v3'),
+  })
+  getLocations(@Auth() auth: AuthDto): Promise<LocationResponseDto[]> {
+    return this.service.getLocations(auth);
   }
 
   @Post()

@@ -73,6 +73,9 @@ export type Library = {
   exclusionPatterns: string[];
   deletedAt: Date | null;
   refreshedAt: Date | null;
+  isLocation: boolean;
+  locationGroup: string | null;
+  albumId: string | null;
   assets?: MapAsset[];
 };
 

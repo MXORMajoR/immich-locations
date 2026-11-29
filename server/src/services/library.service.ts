@@ -1,14 +1,17 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Insertable } from 'kysely';
+import { chunk } from 'lodash-es';
 import { R_OK } from 'node:constants';
 import path, { isAbsolute, parse } from 'node:path';
 import { JOBS_LIBRARY_PAGINATION_SIZE } from 'src/constants.js';
 import { StorageCore } from 'src/cores/storage.core.js';
 import { OnEvent, OnJob } from 'src/decorators.js';
+import { AuthDto } from 'src/dtos/auth.dto.js';
 import {
   CreateLibraryDto,
   LibraryResponseDto,
   LibraryStatsResponseDto,
+  LocationResponseDto,
   UpdateLibraryDto,
   ValidateLibraryDto,
   ValidateLibraryImportPathResponseDto,
@@ -16,8 +19,10 @@ import {
   mapLibrary,
 } from 'src/dtos/library.dto.js';
 import {
+  AlbumUserRole,
   AssetStatus,
   AssetType,
+  AssetVisibility,
   ChecksumAlgorithm,
   CronJob,
   DatabaseLock,
@@ -317,6 +322,19 @@ export class LibraryService extends BaseService {
     return libraries.map((library) => mapLibrary(library));
   }
 
+  async getLocations(auth: AuthDto): Promise<LocationResponseDto[]> {
+    const libraries = await this.libraryRepository.getAll(false);
+    const locations = libraries.filter(
+      ({ isLocation, albumId, ownerId }) => isLocation && albumId && ownerId === auth.user.id,
+    );
+    return locations.map(({ id, name, locationGroup, albumId }) => ({
+      id,
+      name,
+      locationGroup,
+      albumId: albumId!,
+    }));
+  }
+
   @OnJob({ name: JobName.LibraryDeleteCheck, queue: QueueName.Library })
   async handleQueueCleanup(): Promise<JobStatus> {
     this.logger.log('Checking for any libraries pending deletion...');
@@ -337,6 +355,8 @@ export class LibraryService extends BaseService {
     const library = await this.libraryRepository.create({
       ownerId: dto.ownerId,
       name: dto.name ?? 'New External Library',
+      isLocation: dto.isLocation ?? false,
+      locationGroup: dto.locationGroup ?? null,
       importPaths: dto.importPaths ?? [],
       exclusionPatterns: dto.exclusionPatterns ?? [
         '**/@eaDir/**',
@@ -370,7 +390,7 @@ export class LibraryService extends BaseService {
     await Promise.all(
       job.paths.map(async (path) => {
         try {
-          const asset = await this.processEntity(path, library.ownerId, job.libraryId);
+          const asset = await this.processEntity(path, library.ownerId, job.libraryId, library.isLocation);
           assetImports.push(asset);
         } catch (error) {
           this.logger.error(`Error processing ${path} for library ${job.libraryId}: ${error}`);
@@ -390,7 +410,47 @@ export class LibraryService extends BaseService {
 
     await this.queuePostSyncJobs(assetIds);
 
+    if (library.isLocation) {
+      await this.addToLocationAlbum(library, assetIds);
+    }
+
     return JobStatus.Success;
+  }
+
+  private async addToLocationAlbum(
+    library: { id: string; ownerId: string; name: string; albumId: string | null },
+    assetIds: string[],
+  ) {
+    if (library.albumId) {
+      await this.albumRepository.addAssetIds(library.albumId, assetIds);
+      return;
+    }
+
+    const album = await this.albumRepository.create(
+      { albumName: library.name, albumThumbnailAssetId: assetIds[0] ?? null },
+      assetIds,
+      [{ userId: library.ownerId, role: AlbumUserRole.Owner }],
+      library.ownerId,
+    );
+    await this.libraryRepository.update(library.id, { albumId: album.id });
+    this.resourceRepository.send({ userIds: [library.ownerId], changed: [Resource.albums()] });
+  }
+
+  private async applyLocationSettings(library: {
+    id: string;
+    ownerId: string;
+    name: string;
+    albumId: string | null;
+    isLocation: boolean;
+  }) {
+    const assetIds = await this.libraryRepository.getAssetIds(library.id);
+    const visibility = library.isLocation ? AssetVisibility.Archive : AssetVisibility.Timeline;
+    for (const batch of chunk(assetIds, 10_000)) {
+      await this.assetRepository.updateAll(batch, { visibility });
+      if (library.isLocation) {
+        await this.addToLocationAlbum(library, batch);
+      }
+    }
   }
 
   private async validateImportPath(importPath: string): Promise<ValidateLibraryImportPathResponseDto> {
@@ -442,7 +502,7 @@ export class LibraryService extends BaseService {
   }
 
   async update(id: string, dto: UpdateLibraryDto): Promise<LibraryResponseDto> {
-    await this.findOrFail(id);
+    const previous = await this.findOrFail(id);
 
     if (dto.importPaths) {
       const validation = await this.validate(id, { importPaths: dto.importPaths });
@@ -456,10 +516,22 @@ export class LibraryService extends BaseService {
     }
 
     const library = await this.libraryRepository.update(id, dto);
+
+    if (library.isLocation !== previous.isLocation) {
+      await this.applyLocationSettings(library);
+    }
+
+    if (library.isLocation && library.albumId && library.name !== previous.name) {
+      await this.albumRepository.update(library.albumId, { albumName: library.name }, library.ownerId);
+    }
+
     this.resourceRepository.send({
       userIds: await this.userRepository.getAdminIds(),
       changed: [Resource.library({ id })],
     });
+    if (library.isLocation !== previous.isLocation || library.name !== previous.name) {
+      this.resourceRepository.send({ userIds: [library.ownerId], changed: [Resource.albums()] });
+    }
     await this.eventRepository.emit('LibraryUpdate');
     return mapLibrary(library);
   }
@@ -508,7 +580,7 @@ export class LibraryService extends BaseService {
     return JobStatus.Success;
   }
 
-  private async processEntity(filePath: string, ownerId: string, libraryId: string) {
+  private async processEntity(filePath: string, ownerId: string, libraryId: string, isLocation = false) {
     const assetPath = path.normalize(filePath);
     const stat = await this.storageRepository.stat(assetPath);
 
@@ -526,6 +598,7 @@ export class LibraryService extends BaseService {
       originalFileName: parse(assetPath).base,
       isExternal: true,
       livePhotoVideoId: null,
+      ...(isLocation && { visibility: AssetVisibility.Archive }),
     };
   }
 

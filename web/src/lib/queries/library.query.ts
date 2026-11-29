@@ -6,6 +6,7 @@ import {
   deleteLibrary,
   getAllLibraries,
   getLibraryStatistics,
+  getLocations,
   scanLibrary,
   updateLibrary,
   type LibraryResponseDto,
@@ -24,6 +25,12 @@ export const getAllLibrariesQuery = () =>
   queryOptions({
     queryKey: QueryKeys.libraries(),
     queryFn: ({ signal }) => getAllLibraries({ signal }),
+  });
+
+export const getLocationsQuery = () =>
+  queryOptions({
+    queryKey: QueryKeys.locations(),
+    queryFn: ({ signal }) => getLocations({ signal }),
   });
 
 export const getLibraryQuery = (id: string) =>
@@ -50,6 +57,8 @@ export const updateLibraryMutation = () =>
     onSuccess: async (library) => {
       queryClient.setQueryData(getAllLibrariesQuery().queryKey, replaceById(library));
       await queryClient.invalidateQueries({ queryKey: QueryKeys.libraryStatistics({ id: library.id }) });
+      await queryClient.invalidateQueries({ queryKey: QueryKeys.locations() });
+      await queryClient.invalidateQueries({ queryKey: QueryKeys.albums() });
     },
     meta: { success: { toast: 'admin.library_updated' }, error: { toast: 'errors.unable_to_update_library' } },
   });

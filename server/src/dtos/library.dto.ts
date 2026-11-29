@@ -36,12 +36,16 @@ export class CreateLibraryDto extends createZodDto({
   name: z.string().min(1).optional().describe('Library name'),
   importPaths: stringArrayMax128.optional().describe('Import paths (max 128)'),
   exclusionPatterns: stringArrayMax128.optional().describe('Exclusion patterns (max 128)'),
+  isLocation: z.boolean().optional().describe('Show as a separate location album, hidden from the timeline'),
+  locationGroup: z.string().trim().min(1).nullish().describe('Parent group of this location in the sidebar tree'),
 }) {}
 
 export class UpdateLibraryDto extends createZodDto({
   name: z.string().min(1).optional().describe('Library name'),
   importPaths: stringArrayMax128.optional().describe('Import paths (max 128)'),
   exclusionPatterns: stringArrayMax128.optional().describe('Exclusion patterns (max 128)'),
+  isLocation: z.boolean().optional().describe('Show as a separate location album, hidden from the timeline'),
+  locationGroup: z.string().trim().min(1).nullish().describe('Parent group of this location in the sidebar tree'),
 }) {}
 
 export class ValidateLibraryDto extends createZodDto({
@@ -65,9 +69,19 @@ export class LibraryResponseDto extends createZodDto({
   assetCount: z.int().describe('Number of assets'),
   importPaths: z.array(z.string()).describe('Import paths'),
   exclusionPatterns: z.array(z.string()).describe('Exclusion patterns'),
+  isLocation: z.boolean().describe('Is a separate location album'),
+  locationGroup: z.string().nullable().describe('Parent group of this location'),
+  albumId: z.uuidv4().nullable().describe('Album synced from this location'),
   createdAt: isoDatetimeToDate.describe('Creation date'),
   updatedAt: isoDatetimeToDate.describe('Last update date'),
   refreshedAt: isoDatetimeToDate.nullable().describe('Last refresh date'),
+}) {}
+
+export class LocationResponseDto extends createZodDto({
+  id: z.uuidv4().describe('Library ID'),
+  name: z.string().describe('Location name'),
+  locationGroup: z.string().nullable().describe('Parent group of this location'),
+  albumId: z.uuidv4().describe('Album ID'),
 }) {}
 
 export class LibraryStatsResponseDto extends createZodDto({
@@ -89,5 +103,8 @@ export function mapLibrary(entity: Library): LibraryResponseDto {
     assetCount,
     importPaths: entity.importPaths,
     exclusionPatterns: entity.exclusionPatterns,
+    isLocation: entity.isLocation,
+    locationGroup: entity.locationGroup,
+    albumId: entity.albumId,
   };
 }

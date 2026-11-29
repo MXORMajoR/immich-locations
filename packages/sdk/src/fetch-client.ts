@@ -1880,8 +1880,14 @@ export type LibraryResponseDto = {
     exclusionPatterns: string[];
     /** Library ID */
     id: string;
+    /** Album synced from this location */
+    albumId: string | null;
     /** Import paths */
     importPaths: string[];
+    /** Is a separate location album */
+    isLocation: boolean;
+    /** Parent group of this location */
+    locationGroup: string | null;
     /** Library name */
     name: string;
     /** Owner user ID */
@@ -1896,6 +1902,10 @@ export type CreateLibraryDto = {
     exclusionPatterns?: string[];
     /** Import paths (max 128) */
     importPaths?: string[];
+    /** Show as a separate location album, hidden from the timeline */
+    isLocation?: boolean;
+    /** Parent group of this location in the sidebar tree */
+    locationGroup?: string | null;
     /** Library name */
     name?: string;
     /** Owner user ID */
@@ -1906,8 +1916,22 @@ export type UpdateLibraryDto = {
     exclusionPatterns?: string[];
     /** Import paths (max 128) */
     importPaths?: string[];
+    /** Show as a separate location album, hidden from the timeline */
+    isLocation?: boolean;
+    /** Parent group of this location in the sidebar tree */
+    locationGroup?: string | null;
     /** Library name */
     name?: string;
+};
+export type LocationResponseDto = {
+    /** Album ID */
+    albumId: string;
+    /** Library ID */
+    id: string;
+    /** Parent group of this location */
+    locationGroup: string | null;
+    /** Location name */
+    name: string;
 };
 export type LibraryStatsResponseDto = {
     /** Number of photos */
@@ -5791,6 +5815,17 @@ export function getAllLibraries(opts?: Oazapfts.RequestOpts) {
         status: 200;
         data: LibraryResponseDto[];
     }>("/libraries", {
+        ...opts
+    }));
+}
+/**
+ * Retrieve locations
+ */
+export function getLocations(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: LocationResponseDto[];
+    }>("/libraries/locations", {
         ...opts
     }));
 }
