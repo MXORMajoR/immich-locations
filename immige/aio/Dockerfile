@@ -12,6 +12,7 @@ RUN mkdir -p /etc/postgresql-common && echo "create_main_cluster = false" > /etc
 
 RUN apt-get update && \
   apt-get install -y --no-install-recommends ca-certificates curl gnupg && \
+  apt-get update && \
   if ! grep -rqs "apt.postgresql.org" /etc/apt/sources.list /etc/apt/sources.list.d; then \
     install -d /usr/share/postgresql-common/pgdg && \
     curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc && \
