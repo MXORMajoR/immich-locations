@@ -3,17 +3,10 @@ name: Build Immige image
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths:
-      - 'server/**'
-      - 'web/**'
-      - 'packages/**'
-      - 'native/**'
-      - 'i18n/**'
-      - '.github/workflows/immige-image.yml'
+    tags: ['v*']
 
 permissions:
-  contents: read
+  contents: write
   packages: write
 
 jobs:
@@ -34,9 +27,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Lowercase owner
-        id: owner
-        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - name: Work out image tags
+        id: meta
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/immige-server"
+          tags="${image}:latest"$'\n'"${image}:${GITHUB_SHA}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tags+=$'\n'"${image}:${GITHUB_REF_NAME#v}"
+          fi
+          {
+            echo "image=${image}"
+            echo "tags<<EOF"
+            echo "${tags}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: docker/build-push-action@v6
         with:
@@ -44,13 +48,22 @@ jobs:
           file: server/Dockerfile
           platforms: linux/amd64
           push: true
-          tags: |
-            ghcr.io/${{ steps.owner.outputs.name }}/immige-server:latest
-            ghcr.io/${{ steps.owner.outputs.name }}/immige-server:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
           build-args: |
             BUILD_ID=${{ github.run_id }}
-            BUILD_IMAGE=ghcr.io/${{ steps.owner.outputs.name }}/immige-server:latest
+            BUILD_IMAGE=${{ steps.meta.outputs.image }}:latest
             BUILD_SOURCE_REF=${{ github.ref_name }}
             BUILD_SOURCE_COMMIT=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --title "Immige ${version}" --notes "Docker image: \`${IMAGE}:${version}\`
+
+          Unraid: Add Container, Repository = \`${IMAGE}:${version}\`, Network = bridge, container port 2283 mapped to a free host port (for example 2284). Compose stack: the \`immige\` folder of this repository."
